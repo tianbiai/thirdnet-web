@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ThirdNet.Core.AspNetCore" Version="10.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.3" />
+    <PackageReference Include="NLog" Version="6.1.0" />
+    <PackageReference Include="NLog.Web.AspNetCore" Version="6.1.1" />
+    <PackageReference Include="Mapster" Version="7.4.0" />
+    <ProjectReference Include="..\ThirdNet.Admin.Common\ThirdNet.Admin.Common.csproj" />
+    <ProjectReference Include="..\ThirdNet.Admin.Cache\ThirdNet.Admin.Cache.csproj" />
+    <ProjectReference Include="..\ThirdNet.AdminService.Database\ThirdNet.AdminService.Database.csproj" />
+  </ItemGroup>
+</Project>

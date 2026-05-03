@@ -1,0 +1,23 @@
+# Ignore everything
+*
+
+# Allow .gitignore itself
+!.gitignore
+
+# But not these folders
+!frontend/
+!backend/
+
+# Allow all files inside frontend and backend
+!frontend/**
+!backend/**
+
+# Re-ignore internal folders that should be excluded
+**/node_modules/
+**/bin/
+**/obj/
+**/.nuxt/
+**/.output/
+**/dist/
+**/.env
+**/.env.*

@@ -1,0 +1,112 @@
+import type { DictTypeItem, DictDataItem } from '@/api/modules/manager/dict'
+import { StatusEnum } from '@/api/types/enums'
+
+export const mockDictTypeList: DictTypeItem[] = [
+  {
+    id: 1,
+    dict_name: 'System Status',
+    dict_type: 'sys_status',
+    status: StatusEnum.Normal,
+    created_time: '2025-01-01 00:00:00',
+    remark: 'General status toggle',
+  },
+  {
+    id: 2,
+    dict_name: 'User Gender',
+    dict_type: 'sys_user_gender',
+    status: StatusEnum.Normal,
+    created_time: '2025-01-01 00:00:00',
+    remark: 'User gender options',
+  },
+  {
+    id: 3,
+    dict_name: 'Operation Type',
+    dict_type: 'sys_oper_type',
+    status: StatusEnum.Normal,
+    created_time: '2025-01-01 00:00:00',
+    remark: 'Audit log operation types',
+  },
+]
+
+export const mockDictDataList: DictDataItem[] = [
+  // sys_status
+  {
+    id: 1,
+    dict_type: 'sys_status',
+    dict_label: 'Normal',
+    dict_value: '0',
+    dict_sort: 1,
+    css_class: '',
+    status: StatusEnum.Normal,
+    created_time: '2025-01-01 00:00:00',
+    remark: '',
+  },
+  {
+    id: 2,
+    dict_type: 'sys_status',
+    dict_label: 'Disabled',
+    dict_value: '1',
+    dict_sort: 2,
+    css_class: 'danger',
+    status: StatusEnum.Normal,
+    created_time: '2025-01-01 00:00:00',
+    remark: '',
+  },
+  // sys_user_gender
+  {
+    id: 3,
+    dict_type: 'sys_user_gender',
+    dict_label: 'Male',
+    dict_value: '0',
+    dict_sort: 1,
+    css_class: '',
+    status: StatusEnum.Normal,
+    created_time: '2025-01-01 00:00:00',
+    remark: '',
+  },
+  {
+    id: 4,
+    dict_type: 'sys_user_gender',
+    dict_label: 'Female',
+    dict_value: '1',
+    dict_sort: 2,
+    css_class: '',
+    status: StatusEnum.Normal,
+    created_time: '2025-01-01 00:00:00',
+    remark: '',
+  },
+  // sys_oper_type
+  {
+    id: 5,
+    dict_type: 'sys_oper_type',
+    dict_label: 'Create',
+    dict_value: '1',
+    dict_sort: 1,
+    css_class: 'success',
+    status: StatusEnum.Normal,
+    created_time: '2025-01-01 00:00:00',
+    remark: '',
+  },
+  {
+    id: 6,
+    dict_type: 'sys_oper_type',
+    dict_label: 'Update',
+    dict_value: '2',
+    dict_sort: 2,
+    css_class: 'warning',
+    status: StatusEnum.Normal,
+    created_time: '2025-01-01 00:00:00',
+    remark: '',
+  },
+  {
+    id: 7,
+    dict_type: 'sys_oper_type',
+    dict_label: 'Delete',
+    dict_value: '3',
+    dict_sort: 3,
+    css_class: 'danger',
+    status: StatusEnum.Normal,
+    created_time: '2025-01-01 00:00:00',
+    remark: '',
+  },
+]
