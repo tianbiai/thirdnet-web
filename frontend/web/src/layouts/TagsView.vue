@@ -39,46 +39,57 @@ function handleContext(e: MouseEvent, path: string) {
 <style scoped>
 .tags-view {
   height: 34px;
-  background: #ffffff;
-  border-bottom: 1px solid #f0f0f0;
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
 }
 .tags-view-inner {
   display: flex;
   align-items: center;
   height: 34px;
-  padding: 0 8px;
-  gap: 4px;
+  padding: 0 var(--space-md);
+  gap: 6px;
 }
 .tag-item {
   display: flex;
   align-items: center;
   gap: 4px;
   height: 26px;
-  padding: 0 8px;
+  padding: 0 12px;
   font-size: 12px;
-  color: #606266;
-  background: #f5f5f7;
-  border-radius: 3px;
+  color: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
 }
 .tag-item:hover {
-  color: var(--el-color-primary);
+  color: var(--color-primary);
 }
 .tag-item.active {
   color: #ffffff;
-  background: var(--el-color-primary);
+  background: var(--color-primary);
+  font-weight: 500;
 }
 .tag-close {
   font-size: 12px;
   border-radius: 50%;
-  transition: background 0.2s;
+  opacity: 0.4;
+  transition: opacity 0.2s, background 0.2s;
+}
+.tag-item:hover .tag-close {
+  opacity: 1;
 }
 .tag-close:hover {
   background: rgba(0, 0, 0, 0.12);
 }
+.tag-item.active .tag-close {
+  opacity: 0.7;
+}
 .tag-item.active .tag-close:hover {
+  opacity: 1;
   background: rgba(255, 255, 255, 0.3);
 }
 </style>
