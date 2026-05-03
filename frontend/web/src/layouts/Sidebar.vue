@@ -36,6 +36,7 @@ const menuItems = computed<MenuItem[]>(() => {
 })
 
 const activeMenu = computed(() => route.path)
+const openedMenus = computed(() => menuItems.value.map((m) => m.path))
 </script>
 
 <template>
@@ -47,7 +48,7 @@ const activeMenu = computed(() => route.path)
     </div>
     <div class="sidebar-divider" />
     <el-scrollbar>
-      <el-menu :default-active="activeMenu" :collapse="collapsed" :collapse-transition="false" background-color="#1a1a2e" text-color="rgba(255,255,255,0.45)" active-text-color="#ffffff" router>
+      <el-menu :default-active="activeMenu" :default-openeds="openedMenus" :collapse="collapsed" :collapse-transition="false" background-color="#1a1a2e" text-color="rgba(255,255,255,0.45)" active-text-color="#ffffff" router>
         <template v-for="menu in menuItems" :key="menu.path">
           <el-sub-menu v-if="menu.children?.length" :index="menu.path">
             <template #title>

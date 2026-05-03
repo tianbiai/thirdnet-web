@@ -14,9 +14,9 @@ const appStore = useAppStore()
       <Navbar @toggle-sidebar="appStore.toggleSidebar" />
       <TagsView />
       <div class="admin-content">
-        <router-view v-slot="{ Component }">
+        <router-view v-slot="{ Component, route }">
           <keep-alive>
-            <component :is="Component" />
+            <component :is="Component" :key="route.path" />
           </keep-alive>
         </router-view>
       </div>
