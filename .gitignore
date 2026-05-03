@@ -12,6 +12,10 @@
 !frontend/**
 !backend/**
 
+# Allow docs
+!docs/
+!docs/**
+
 # Re-ignore internal folders that should be excluded
 **/node_modules/
 **/bin/
@@ -21,3 +25,4 @@
 **/dist/
 **/.env
 **/.env.*
+.superpowers/
