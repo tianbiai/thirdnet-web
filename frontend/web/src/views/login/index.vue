@@ -167,6 +167,10 @@ async function handleLogin() {
   position: relative;
   overflow: hidden;
   background: #0a0a0f;
+  --el-input-bg-color: rgba(255, 255, 255, 0.05);
+  --el-input-border-color: rgba(255, 255, 255, 0.08);
+  --el-input-text-color: rgba(255, 255, 255, 0.85);
+  --el-input-placeholder-color: rgba(255, 255, 255, 0.25);
 }
 
 /* particle canvas */
@@ -211,7 +215,7 @@ async function handleLogin() {
 
 /* dark glass card */
 .login-card {
-  width: 420px;
+  width: min(420px, 90vw);
   padding: 48px 40px 36px;
   background: rgba(255, 255, 255, 0.04);
   backdrop-filter: blur(24px);
@@ -259,11 +263,10 @@ async function handleLogin() {
   margin-top: 8px;
 }
 
+/* 以下 :deep() 选择器因 Element Plus CSS 变量无法覆盖而保留 */
 .login-form :deep(.el-input__wrapper) {
   border-radius: 10px;
   padding: 4px 12px;
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
   transition: box-shadow 0.25s ease, background 0.25s ease;
 }
 
@@ -275,14 +278,6 @@ async function handleLogin() {
 .login-form :deep(.el-input__wrapper.is-focus) {
   background: rgba(255, 255, 255, 0.07);
   box-shadow: 0 0 0 1px rgba(0, 170, 255, 0.5) inset, 0 0 16px rgba(0, 170, 255, 0.08);
-}
-
-.login-form :deep(.el-input__inner) {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.login-form :deep(.el-input__inner::placeholder) {
-  color: rgba(255, 255, 255, 0.25);
 }
 
 .login-form :deep(.el-input__prefix .el-icon) {
@@ -323,5 +318,11 @@ async function handleLogin() {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.15);
   margin-top: 24px;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 24px 20px;
+  }
 }
 </style>
