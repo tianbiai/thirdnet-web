@@ -1,7 +1,9 @@
+using Microsoft.Extensions.Logging;
+using StackExchange.Redis.Extensions.Core.Abstractions;
 using ThirdNet.Admin.Cache.Interfaces;
 using ThirdNet.Admin.Cache.View;
 using ThirdNet.Admin.Common.Constants;
-using ThirdNet.Core.Common.Redis;
+using ThirdNet.Core.Common;
 
 namespace ThirdNet.Admin.Cache
 {
@@ -18,7 +20,7 @@ namespace ThirdNet.Admin.Cache
         /// <summary>TTL: 24小时，用于参考数据（角色、菜单、部门、字典）</summary>
         private static readonly TimeSpan _stime24 = TimeSpan.FromHours(24);
 
-        public CacheManager(IRedisDatabase redis, RedisHandler handler) : base(redis)
+        public CacheManager(IRedisDatabase redis, ILogger<CacheManager> log, RedisHandler handler) : base(redis, log)
         {
             _handler = handler;
         }
@@ -39,12 +41,12 @@ namespace ThirdNet.Admin.Cache
         /// <summary>
         /// 获取用户字典（全量）
         /// </summary>
-        public Task<Dictionary<long, UserView>> GetUserDic()
+        public async Task<Dictionary<long, UserView>> GetUserDic()
         {
-            return GetSingle(
+            return await GetSingle(
                 AdminCacheKeys.UserDic,
                 () => _handler.GetUserList(),
-                _stime8);
+                _stime8) ?? new Dictionary<long, UserView>();
         }
 
         /// <summary>
@@ -61,12 +63,12 @@ namespace ThirdNet.Admin.Cache
         /// <summary>
         /// 获取角色字典（全量）
         /// </summary>
-        public Task<Dictionary<long, RoleView>> GetRoleDic()
+        public async Task<Dictionary<long, RoleView>> GetRoleDic()
         {
-            return GetSingle(
+            return await GetSingle(
                 AdminCacheKeys.RoleDic,
                 () => _handler.GetRoleList(),
-                _stime24);
+                _stime24) ?? new Dictionary<long, RoleView>();
         }
 
         /// <summary>
@@ -85,12 +87,12 @@ namespace ThirdNet.Admin.Cache
         /// <summary>
         /// 获取角色关联的菜单ID列表
         /// </summary>
-        public Task<List<long>> GetRoleMenuIds(long roleId)
+        public async Task<List<long>> GetRoleMenuIds(long roleId)
         {
-            return GetSingle(
+            return await GetSingle(
                 $"{AdminCacheKeys.RoleMenuPrefix}{roleId}",
                 () => _handler.GetRoleMenuIds(roleId),
-                _stime24);
+                _stime24) ?? new List<long>();
         }
 
         /// <summary>
@@ -109,34 +111,34 @@ namespace ThirdNet.Admin.Cache
         /// <summary>
         /// 获取部门及所有子部门ID列表
         /// </summary>
-        public Task<List<long>> GetDeptChildren(long deptId)
+        public async Task<List<long>> GetDeptChildren(long deptId)
         {
-            return GetSingle(
+            return await GetSingle(
                 $"{AdminCacheKeys.DeptChildrenPrefix}{deptId}",
                 () => _handler.GetDeptChildren(deptId),
-                _stime24);
+                _stime24) ?? new List<long>();
         }
 
         /// <summary>
         /// 获取字典数据列表
         /// </summary>
-        public Task<List<DictDataView>> GetDictData(string dictType)
+        public async Task<List<DictDataView>> GetDictData(string dictType)
         {
-            return GetSingle(
+            return await GetSingle(
                 $"{AdminCacheKeys.DictPrefix}{dictType}",
                 () => _handler.GetDictDataList(dictType),
-                _stime24);
+                _stime24) ?? new List<DictDataView>();
         }
 
         /// <summary>
         /// 获取用户权限标识列表
         /// </summary>
-        public Task<List<string>> GetUserPermissions(long userId)
+        public async Task<List<string>> GetUserPermissions(long userId)
         {
-            return GetSingle(
+            return await GetSingle(
                 $"{AdminCacheKeys.PermPrefix}{userId}",
                 () => _handler.GetUserPermissions(userId),
-                _stime8);
+                _stime8) ?? new List<string>();
         }
 
         #endregion

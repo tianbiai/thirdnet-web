@@ -84,7 +84,7 @@ namespace ThirdNet.Admin.Cache
                         FROM sys_role_menu rm
                         INNER JOIN sys_menu m ON m.id = rm.menu_id AND m.status = 0
                         WHERE rm.role_id = {0}";
-            return await db.Database.SqlQueryRaw<long>(sql, roleId).AsNoTracking().ToListAsync();
+            return await db.Database.SqlQueryRaw<long>(sql, roleId).ToListAsync();
         }
 
         /// <summary>
@@ -112,7 +112,7 @@ namespace ThirdNet.Admin.Cache
                             WHERE d.status = 0
                         )
                         SELECT id FROM dept_tree";
-            return await db.Database.SqlQueryRaw<long>(sql, deptId).AsNoTracking().ToListAsync();
+            return await db.Database.SqlQueryRaw<long>(sql, deptId).ToListAsync();
         }
 
         /// <summary>

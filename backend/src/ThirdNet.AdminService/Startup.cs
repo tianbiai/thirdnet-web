@@ -8,6 +8,7 @@ using System.Reflection;
 using ThirdNet.Core.AspNetCore;
 using ThirdNet.Core.Common;
 using Asp.Versioning.ApiExplorer;
+using ThirdNet.AdminService.Services;
 
 namespace ThirdNet.AdminService
 {
@@ -71,12 +72,28 @@ namespace ThirdNet.AdminService
                     new Admin.Common.Extensions.SnakeCaseNamingPolicy();
             });
 
-            // 后续 Task 逐步补充以下注册：
-            // - IAccountValidator → AdminAccountValidator
-            // - CacheManager (Scoped)
-            // - AdminPermissionFilter
-            // - OperLogFilter
-            // - 业务 Service
+            // 注册账号验证器
+            services.AddScoped<IAccountValidator, Auth.AdminAccountValidator>();
+
+            // 注册缓存层（RedisHandler + CacheManager 实现 ICacheReader/ICacheRefresh）
+            services.AddScoped<Admin.Cache.RedisHandler>();
+            services.AddScoped<Admin.Cache.Interfaces.ICacheReader, Admin.Cache.CacheManager>();
+            services.AddScoped<Admin.Cache.Interfaces.ICacheRefresh, Admin.Cache.CacheManager>();
+
+            // 注册权限过滤器和操作日志过滤器
+            services.AddScoped<Auth.AdminPermissionFilter>();
+            services.AddScoped<Filters.OperLogFilter>();
+
+            // 注册业务 Service
+            services.AddScoped<AuthService>();
+            services.AddScoped<SysUserService>();
+            services.AddScoped<SysRoleService>();
+            services.AddScoped<SysMenuService>();
+            services.AddScoped<SysDeptService>();
+            services.AddScoped<SysDictTypeService>();
+            services.AddScoped<SysDictDataService>();
+            services.AddScoped<SysOperLogService>();
+            services.AddScoped<CommonService>();
 
             // 配置帮助页面
             services.Configure<HelpPageOptions>(Configuration.GetSection("HelpPage"));
