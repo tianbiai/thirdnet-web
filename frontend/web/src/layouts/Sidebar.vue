@@ -41,11 +41,13 @@ const activeMenu = computed(() => route.path)
 <template>
   <div class="sidebar" :class="{ 'is-collapsed': collapsed }">
     <div class="sidebar-logo">
-      <span v-if="!collapsed" class="logo-text">ThirdNet Admin</span>
+      <div class="logo-icon">T</div>
+      <span v-if="!collapsed" class="logo-text">ThirdNet</span>
       <span v-else class="logo-text-short">TN</span>
     </div>
+    <div class="sidebar-divider" />
     <el-scrollbar>
-      <el-menu :default-active="activeMenu" :collapse="collapsed" :collapse-transition="false" background-color="#1d1d1f" text-color="#bfcbd9" active-text-color="#ffffff" router>
+      <el-menu :default-active="activeMenu" :collapse="collapsed" :collapse-transition="false" background-color="#1a1a2e" text-color="rgba(255,255,255,0.45)" active-text-color="#ffffff" router>
         <template v-for="menu in menuItems" :key="menu.path">
           <el-sub-menu v-if="menu.children?.length" :index="menu.path">
             <template #title>
@@ -64,6 +66,16 @@ const activeMenu = computed(() => route.path)
         </template>
       </el-menu>
     </el-scrollbar>
+    <div v-if="!collapsed" class="sidebar-user">
+      <div class="sidebar-user-avatar">
+        <img v-if="authStore.currentUser?.avatar" :src="authStore.currentUser.avatar" alt="" />
+        <span v-else>{{ (authStore.currentUser?.nick_name || authStore.currentUser?.user_name || 'U')[0] }}</span>
+      </div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">{{ authStore.currentUser?.nick_name || authStore.currentUser?.user_name || '' }}</div>
+        <div class="sidebar-user-role">{{ authStore.currentUser?.roles?.[0] || '普通用户' }}</div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -74,7 +86,7 @@ const activeMenu = computed(() => route.path)
   left: 0;
   bottom: 0;
   width: 210px;
-  background: #1d1d1f;
+  background: var(--color-sidebar-bg);
   transition: width 0.28s ease;
   z-index: 1001;
   display: flex;
@@ -88,27 +100,91 @@ const activeMenu = computed(() => route.path)
   display: flex;
   align-items: center;
   justify-content: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 10px;
+  padding: 0 16px;
+}
+.logo-icon {
+  width: 28px;
+  height: 28px;
+  background: var(--color-primary-gradient);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.sidebar.is-collapsed .sidebar-logo {
+  justify-content: center;
+  padding: 0;
 }
 .logo-text {
   color: #ffffff;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 .logo-text-short {
   color: #ffffff;
   font-size: 18px;
   font-weight: 700;
 }
+.sidebar-divider {
+  height: 1px;
+  margin: 0 12px;
+  background: var(--color-sidebar-divider);
+}
 .sidebar :deep(.el-menu) {
   border-right: none;
-}
-.sidebar :deep(.el-sub-menu__title:hover),
-.sidebar :deep(.el-menu-item:hover) {
-  background: rgba(255, 255, 255, 0.06) !important;
+  --el-menu-hover-bg-color: var(--color-sidebar-divider);
 }
 .sidebar :deep(.el-menu-item.is-active) {
-  background: var(--el-color-primary) !important;
+  background: rgba(0, 113, 227, 0.2) !important; /* Element Plus el-menu 内联样式优先级高，需 !important */
+  border-left: 2px solid var(--color-primary);
+}
+.sidebar-user {
+  padding: 10px 12px;
+  border-top: 1px solid var(--color-sidebar-divider);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+.sidebar-user-avatar {
+  width: 28px;
+  height: 28px;
+  background: var(--color-avatar-gradient);
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.sidebar-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sidebar-user-info {
+  min-width: 0;
+}
+.sidebar-user-name {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-user-role {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 10px;
 }
 </style>
