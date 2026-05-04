@@ -43,20 +43,35 @@ namespace ThirdNet.AdminService.Services
         /// </summary>
         /// <param name="dict_type">字典类型标识</param>
         /// <returns>字典数据列表</returns>
-        public async Task<List<SysDictData>> GetList(string dict_type)
+        public async Task<object> GetList(DictDataQueryDto query)
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
 
-            var query = db.SysDictDatas.AsNoTracking().AsQueryable();
+            var q = db.SysDictDatas.AsNoTracking().AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(dict_type))
+            if (!string.IsNullOrWhiteSpace(query.dict_type))
             {
-                query = query.Where(x => x.dict_type == dict_type);
+                q = q.Where(x => x.dict_type == query.dict_type);
             }
 
-            return await query
+            if (!string.IsNullOrWhiteSpace(query.dict_label))
+            {
+                q = q.Where(x => x.dict_label.Contains(query.dict_label));
+            }
+
+            if (query.status.HasValue)
+            {
+                q = q.Where(x => x.status == query.status.Value);
+            }
+
+            var total = await q.CountAsync();
+            var list = await q
                 .OrderBy(x => x.dict_sort)
+                .Skip((query.page_index - 1) * query.page_size)
+                .Take(query.page_size)
                 .ToListAsync();
+
+            return new { total, list };
         }
 
         /// <summary>
@@ -81,7 +96,7 @@ namespace ThirdNet.AdminService.Services
         /// <param name="dto">字典数据创建信息</param>
         /// <param name="createdBy">创建人ID</param>
         /// <returns>新增的字典数据ID</returns>
-        public async Task<long> Add(DictDataCreateDto dto, long createdBy)
+        public async Task<object> Add(DictDataCreateDto dto, long createdBy)
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
 
@@ -100,7 +115,7 @@ namespace ThirdNet.AdminService.Services
 
             db.SysDictDatas.Add(entity);
             await db.SaveChangesAsync();
-            return entity.id;
+            return new { entity.id };
         }
 
         /// <summary>

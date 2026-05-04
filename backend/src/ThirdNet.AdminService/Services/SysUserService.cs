@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using ThirdNet.Admin.Common.Enums;
@@ -68,7 +69,7 @@ namespace ThirdNet.AdminService.Services
             // 非管理员用户应用数据范围过滤
             if (currentUserName != "admin")
             {
-                queryable = await ApplyDataScopeFilter(queryable, currentUserId);
+                queryable = await ApplyDataScopeFilter(queryable, currentUserId, db);
             }
 
             // 统计总数
@@ -290,10 +291,7 @@ namespace ThirdNet.AdminService.Services
 
             // 刷新缓存
             await _cacheRefresh.RefreshUserDic();
-            foreach (var id in ids)
-            {
-                await _cacheRefresh.RemovePermissionCache(id);
-            }
+            await Task.WhenAll(ids.Select(id => _cacheRefresh.RemovePermissionCache(id)));
         }
 
         /// <summary>
@@ -301,6 +299,8 @@ namespace ThirdNet.AdminService.Services
         /// </summary>
         public async Task ResetPassword(ResetPasswordDto dto)
         {
+            ValidatePasswordComplexity(dto.new_password);
+
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             // 查询用户
@@ -375,6 +375,8 @@ namespace ThirdNet.AdminService.Services
         /// </summary>
         public async Task ChangePassword(long userId, ChangePasswordDto dto)
         {
+            ValidatePasswordComplexity(dto.new_password);
+
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             // 查询用户
@@ -418,8 +420,22 @@ namespace ThirdNet.AdminService.Services
             var oldRoles = await db.SysUserRoles.Where(ur => ur.user_id == userId).ToListAsync();
             db.SysUserRoles.RemoveRange(oldRoles);
 
-            // 创建新的角色关联
+            // 校验角色ID是否存在
             if (dto.role_ids != null && dto.role_ids.Any())
+            {
+                var existingRoleIds = await db.SysRoles
+                    .Where(r => dto.role_ids.Contains(r.id))
+                    .Select(r => r.id)
+                    .ToListAsync();
+
+                var invalidIds = dto.role_ids.Except(existingRoleIds).ToList();
+                if (invalidIds.Any())
+                {
+                    throw new WebApiException(HttpStatusCode.BadRequest, $"角色ID不存在: {string.Join(",", invalidIds)}");
+                }
+            }
+
+            // 创建新的角色关联
             {
                 foreach (var roleId in dto.role_ids)
                 {
@@ -452,9 +468,8 @@ namespace ThirdNet.AdminService.Services
         /// <summary>
         /// 应用数据范围过滤：根据当前用户的角色数据范围限制查询结果
         /// </summary>
-        private async Task<IQueryable<SysUser>> ApplyDataScopeFilter(IQueryable<SysUser> queryable, long currentUserId)
+        private async Task<IQueryable<SysUser>> ApplyDataScopeFilter(IQueryable<SysUser> queryable, long currentUserId, AdminDbContext db)
         {
-            await using var db = await _dbFactory.CreateDbContextAsync();
 
             // 获取当前用户的角色ID列表
             var roleIds = await db.SysUserRoles
@@ -525,6 +540,26 @@ namespace ThirdNet.AdminService.Services
 
                 default:
                     return queryable.Where(u => u.id == currentUserId);
+            }
+        }
+
+        /// <summary>
+        /// 校验密码复杂度：不少于6位，且须包含数字、字母和符号
+        /// </summary>
+        private static void ValidatePasswordComplexity(string password)
+        {
+            if (string.IsNullOrEmpty(password) || password.Length < 6)
+            {
+                throw new WebApiException(HttpStatusCode.BadRequest, "密码不少于6位，且须包含数字、字母和符号");
+            }
+
+            var hasLetter = Regex.IsMatch(password, @"[a-zA-Z]");
+            var hasDigit = Regex.IsMatch(password, @"\d");
+            var hasSymbol = Regex.IsMatch(password, @"[^a-zA-Z0-9]");
+
+            if (!hasLetter || !hasDigit || !hasSymbol)
+            {
+                throw new WebApiException(HttpStatusCode.BadRequest, "密码不少于6位，且须包含数字、字母和符号");
             }
         }
     }

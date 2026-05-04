@@ -30,6 +30,15 @@ namespace ThirdNet.AdminService.Services
         /// </summary>
         /// <param name="file">上传的文件</param>
         /// <returns>文件访问URL</returns>
+        private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp",
+            ".pdf", ".txt", ".json", ".xml", ".csv",
+            ".xls", ".xlsx", ".doc", ".docx"
+        };
+
+        private const long MaxFileSize = 10 * 1024 * 1024; // 10MB
+
         public async Task<object> Upload(IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -37,26 +46,28 @@ namespace ThirdNet.AdminService.Services
                 throw new WebApiException(HttpStatusCode.BadRequest, "上传文件不能为空");
             }
 
-            // 生成唯一文件名
+            if (file.Length > MaxFileSize)
+            {
+                throw new WebApiException(HttpStatusCode.BadRequest, "文件大小不能超过10MB");
+            }
+
             var extension = Path.GetExtension(file.FileName);
+            if (string.IsNullOrEmpty(extension) || !AllowedExtensions.Contains(extension))
+            {
+                throw new WebApiException(HttpStatusCode.BadRequest, "不支持的文件类型");
+            }
+
             var fileName = $"{Guid.NewGuid():N}{extension}";
-
-            // uploads 目录路径
             var uploadsPath = Path.Combine(_env.WebRootPath ?? _env.ContentRootPath, "uploads");
-
-            // 目录不存在则创建
             if (!Directory.Exists(uploadsPath))
             {
                 Directory.CreateDirectory(uploadsPath);
             }
 
             var filePath = Path.Combine(uploadsPath, fileName);
-
-            // 保存文件
             await using var stream = new FileStream(filePath, FileMode.Create);
             await file.CopyToAsync(stream);
 
-            // 返回文件访问 URL
             return new
             {
                 file_name = fileName,
@@ -69,28 +80,33 @@ namespace ThirdNet.AdminService.Services
         /// </summary>
         /// <param name="fileName">文件名称</param>
         /// <returns>文件流结果</returns>
-        public async Task<IActionResult> Download(string fileName)
+        public IActionResult Download(string fileName)
         {
             if (string.IsNullOrWhiteSpace(fileName))
             {
                 throw new WebApiException(HttpStatusCode.BadRequest, "文件名称不能为空");
             }
 
-            var uploadsPath = Path.Combine(_env.WebRootPath ?? _env.ContentRootPath, "uploads");
-            var filePath = Path.Combine(uploadsPath, fileName);
+            // 防止路径遍历：只取文件名，去掉任何目录部分
+            fileName = Path.GetFileName(fileName);
 
-            // 检查文件是否存在
+            var uploadsPath = Path.Combine(_env.WebRootPath ?? _env.ContentRootPath, "uploads");
+            var filePath = Path.GetFullPath(Path.Combine(uploadsPath, fileName));
+
+            // 确保解析后的路径仍在 uploads 目录内
+            var uploadsFullPath = Path.GetFullPath(uploadsPath);
+            if (!filePath.StartsWith(uploadsFullPath, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new WebApiException(HttpStatusCode.BadRequest, "非法文件路径");
+            }
+
             if (!File.Exists(filePath))
             {
                 throw new WebApiException(HttpStatusCode.NotFound, "文件不存在");
             }
 
-            var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            var contentType = "application/octet-stream";
-
-            // 尝试根据扩展名获取 MIME 类型
             var extension = Path.GetExtension(fileName).ToLowerInvariant();
-            contentType = extension switch
+            var contentType = extension switch
             {
                 ".jpg" or ".jpeg" => "image/jpeg",
                 ".png" => "image/png",
@@ -109,6 +125,7 @@ namespace ThirdNet.AdminService.Services
                 _ => "application/octet-stream"
             };
 
+            var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             return new FileStreamResult(stream, contentType)
             {
                 FileDownloadName = fileName

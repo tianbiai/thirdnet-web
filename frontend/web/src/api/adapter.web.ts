@@ -1,12 +1,15 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
-import { getToken, clearToken } from '@/utils/token'
+import { getToken, getRefreshToken, setToken, setRefreshToken, clearToken } from '@/utils/token'
+import { API_BASE_URL } from '@/config'
 import router from '@/router'
 import type { RequestAdapter } from './adapter'
 import type { RequestConfig } from './types/common'
 
 export class AxiosAdapter implements RequestAdapter {
-  private client = axios.create({ timeout: 30000 })
+  private client = axios.create({ baseURL: API_BASE_URL, timeout: 30000 })
+  private isRefreshing = false
+  private pendingRequests: Array<{ resolve: (token: string) => void; reject: (error: unknown) => void }> = []
 
   async request<TResponse>(config: RequestConfig): Promise<TResponse> {
     try {
@@ -25,9 +28,7 @@ export class AxiosAdapter implements RequestAdapter {
         || (error as Error)?.message
 
       if (status === 401) {
-        clearToken()
-        router.push('/login')
-        ElMessage.error('登录已过期')
+        return this.handleTokenExpired<TResponse>(config, error)
       } else if (status === 403) {
         ElMessage.error('没有操作权限')
       } else {
@@ -35,6 +36,47 @@ export class AxiosAdapter implements RequestAdapter {
       }
 
       throw error
+    }
+  }
+
+  private async handleTokenExpired<TResponse>(config: RequestConfig, originalError: unknown): Promise<TResponse> {
+    const refreshToken = getRefreshToken()
+    if (!refreshToken) {
+      clearToken()
+      router.push('/login')
+      ElMessage.error('登录已过期')
+      throw originalError
+    }
+
+    if (this.isRefreshing) {
+      return new Promise<TResponse>((resolve, reject) => {
+        this.pendingRequests.push({
+          resolve: () => { this.request<TResponse>(config).then(resolve).catch(reject) },
+          reject,
+        })
+      })
+    }
+
+    this.isRefreshing = true
+    try {
+      const response = await this.client.post<{ access_token: string; refresh_token: string }>(
+        '/api/manager/auth/refresh',
+        { refresh_token: refreshToken },
+      )
+      setToken(response.data.access_token)
+      setRefreshToken(response.data.refresh_token)
+      this.pendingRequests.forEach(({ resolve }) => resolve(response.data.access_token))
+      this.pendingRequests.length = 0
+      return this.request<TResponse>(config)
+    } catch {
+      this.pendingRequests.forEach(({ reject }) => reject(originalError))
+      this.pendingRequests.length = 0
+      clearToken()
+      router.push('/login')
+      ElMessage.error('登录已过期')
+      throw originalError
+    } finally {
+      this.isRefreshing = false
     }
   }
 }

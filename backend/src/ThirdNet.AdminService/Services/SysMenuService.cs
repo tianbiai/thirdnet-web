@@ -190,41 +190,22 @@ namespace ThirdNet.AdminService.Services
                 .OrderBy(m => m.order_num)
                 .ToListAsync();
 
-            var tree = BuildTree(flatList);
-            return ConvertToTreeNodes(tree);
+            return ConvertToTreeNodes(flatList);
         }
 
         /// <summary>
-        /// 构建菜单树形结构
+        /// 将菜单平铺列表转换为前端需要的树形匿名对象（O(N)）
         /// </summary>
-        private List<SysMenu> BuildTree(List<SysMenu> flatList)
+        private List<object> ConvertToTreeNodes(List<SysMenu> flatList)
         {
             var lookup = flatList.ToLookup(m => m.parent_id);
-            var roots = flatList.Where(m => m.parent_id == 0).OrderBy(m => m.order_num).ToList();
-            foreach (var root in roots) AttachChildren(root, lookup);
-            return roots;
+            return BuildMenuTree(0, lookup);
         }
 
-        /// <summary>
-        /// 递归附加子菜单
-        /// </summary>
-        private void AttachChildren(SysMenu parent, ILookup<long, SysMenu> lookup)
-        {
-            var children = lookup[parent.id].OrderBy(m => m.order_num).ToList();
-            // SysMenu没有children属性，通过递归处理树结构
-            foreach (var child in children)
-            {
-                AttachChildren(child, lookup);
-            }
-        }
-
-        /// <summary>
-        /// 将菜单列表转换为前端需要的树形匿名对象
-        /// </summary>
-        private List<object> ConvertToTreeNodes(List<SysMenu> menus)
+        private List<object> BuildMenuTree(long parentId, ILookup<long, SysMenu> lookup)
         {
             var result = new List<object>();
-            foreach (var menu in menus)
+            foreach (var menu in lookup[parentId].OrderBy(m => m.order_num))
             {
                 result.Add(new
                 {
@@ -239,7 +220,7 @@ namespace ThirdNet.AdminService.Services
                     menu.order_num,
                     menu.visible,
                     menu.status,
-                    children = GetChildren(menu.id, menus)
+                    children = BuildMenuTree(menu.id, lookup)
                 });
             }
             return result;
@@ -267,34 +248,6 @@ namespace ThirdNet.AdminService.Services
                     menu.visible,
                     menu.status,
                     children = menu.children != null ? ConvertToTreeNodes(menu.children) : new List<object>()
-                });
-            }
-            return result;
-        }
-
-        /// <summary>
-        /// 获取指定菜单的子菜单
-        /// </summary>
-        private List<object> GetChildren(long parentId, List<SysMenu> allMenus)
-        {
-            var children = allMenus.Where(m => m.parent_id == parentId).OrderBy(m => m.order_num).ToList();
-            var result = new List<object>();
-            foreach (var child in children)
-            {
-                result.Add(new
-                {
-                    child.id,
-                    child.parent_id,
-                    child.menu_name,
-                    child.menu_type,
-                    child.path,
-                    child.component,
-                    child.permission,
-                    child.icon,
-                    child.order_num,
-                    child.visible,
-                    child.status,
-                    children = GetChildren(child.id, allMenus)
                 });
             }
             return result;

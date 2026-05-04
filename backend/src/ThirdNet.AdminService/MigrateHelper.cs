@@ -32,7 +32,7 @@ namespace ThirdNet.AdminService
                 adminDb.Database.Migrate();
 
                 // 初始化管理后台种子数据
-                SeedData.EnsureAdminSeedData(adminDb).Wait();
+                SeedData.EnsureAdminSeedData(adminDb).GetAwaiter().GetResult();
             }
         }
     }

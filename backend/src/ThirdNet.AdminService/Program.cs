@@ -20,9 +20,6 @@ namespace ThirdNet.AdminService
         public static IHost BuildWebHost(string[] args)
         {
             var builder = Host.CreateDefaultBuilder(args)
-                    .ConfigureAppConfiguration((hostingContext, config) =>
-                    {
-                    })
                     .UseWindowsService()
                     .ConfigureWebHostDefaults(webBuilder =>
                     {

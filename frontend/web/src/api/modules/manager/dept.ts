@@ -7,15 +7,6 @@ import { request } from '@/api/request'
 import { MOCK_ENABLED } from '@/config'
 import { mockDeptList } from '@/mock/data/manager/dept'
 
-// ─── Enum ────────────────────────────────────────────────────────────
-
-/** Dept-specific operation codes */
-export enum DeptResultEnum {
-  Created = 0,
-  Updated = 0,
-  Deleted = 0,
-}
-
 // ─── Types ───────────────────────────────────────────────────────────
 
 export interface DeptItem {

@@ -3,10 +3,12 @@ import { ref, markRaw, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { User, Lock } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { useAppStore } from '@/stores/app'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
+const appStore = useAppStore()
 
 const UserIcon = markRaw(User)
 const LockIcon = markRaw(Lock)
@@ -111,6 +113,7 @@ async function handleLogin() {
   loading.value = true
   try {
     await authStore.login(loginForm.value.user_name, loginForm.value.password)
+    appStore.showLoading()
     const redirect = (route.query.redirect as string) || '/'
     router.push(redirect)
   } catch {

@@ -4,7 +4,7 @@
  * Enum → Types → IRoleApi → RealRoleApi → MockRoleApi → createRoleApi → export
  */
 import { request } from '@/api/request'
-import type { PaginatedResponse } from '@/api/types/common'
+import type { PaginationParams, PaginatedResponse } from '@/api/types/common'
 import { MOCK_ENABLED } from '@/config'
 import { mockRoleList, mockRoleOptions } from '@/mock/data/manager/role'
 
@@ -19,12 +19,10 @@ export enum RoleResultEnum {
 
 // ─── Types ───────────────────────────────────────────────────────────
 
-export interface RoleQueryParams {
+export interface RoleQueryParams extends PaginationParams {
   role_name?: string
   role_key?: string
   status?: number
-  page_index: number
-  page_size: number
 }
 
 export interface RoleItem {
@@ -49,7 +47,7 @@ export interface RoleCreateParams {
 }
 
 export interface DataScopeParams {
-  id: number
+  role_id: number
   data_scope: number
   dept_ids: number[]
 }

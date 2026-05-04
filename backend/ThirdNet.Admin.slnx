@@ -1,11 +1,9 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/ThirdNet.Admin.Cache/ThirdNet.Admin.Cache.csproj" />
-    <Project Path="src/ThirdNet.Admin.Common/ThirdNet.Admin.Common.csproj" />
-    <Project Path="src/ThirdNet.AdminService.Database/ThirdNet.AdminService.Database.csproj" />
     <Project Path="src/ThirdNet.AdminService/ThirdNet.AdminService.csproj" />
   </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/ThirdNet.AdminService.Test/ThirdNet.AdminService.Test.csproj" />
+  <Folder Name="/template/">
+    <Project Path="../template/ThirdNet/ThirdNet.Core.Common/ThirdNet.Core.Common.csproj" />
+    <Project Path="../template/ThirdNet/ThirdNet.Core.AspNetCore/ThirdNet.Core.AspNetCore.csproj" />
   </Folder>
 </Solution>

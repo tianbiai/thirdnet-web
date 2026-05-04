@@ -12,20 +12,16 @@ const authStore = useAuthStore()
 const appStore = useAppStore()
 
 const currentTitle = computed(() => (route.meta?.title as string) || '')
-
-function handleLogout() {
-  authStore.logout()
-}
-
-function handleCommand(command: string) {
-  if (command === 'logout') handleLogout()
-  else if (command === 'dashboard') router.push('/dashboard')
-}
 </script>
 
 <template>
   <div class="navbar">
     <div class="navbar-left">
+      <div class="navbar-logo" @click="router.push('/')">
+        <div class="navbar-logo-icon">T</div>
+        <span class="navbar-logo-text">ThirdNet</span>
+      </div>
+      <span class="navbar-separator" />
       <el-icon class="hamburger" @click="emit('toggle-sidebar')">
         <Fold v-if="!appStore.sidebarCollapsed" />
         <Expand v-else />
@@ -33,27 +29,7 @@ function handleCommand(command: string) {
       <span class="navbar-separator" />
       <span v-if="currentTitle" class="navbar-breadcrumb">{{ currentTitle }}</span>
     </div>
-    <div class="navbar-right">
-      <el-icon class="navbar-icon"><Bell /></el-icon>
-      <el-icon class="navbar-icon"><Setting /></el-icon>
-      <span class="navbar-separator" />
-      <el-dropdown trigger="click" @command="handleCommand">
-        <span class="user-info">
-          <span class="user-avatar">
-            <img v-if="authStore.currentUser?.avatar" :src="authStore.currentUser.avatar" alt="" />
-            <span v-else>{{ (authStore.currentUser?.nick_name || authStore.currentUser?.user_name || 'U')[0] }}</span>
-          </span>
-          <span class="user-name">{{ authStore.currentUser?.nick_name || authStore.currentUser?.user_name || '' }}</span>
-          <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-        </span>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item command="dashboard">首页</el-dropdown-item>
-            <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
-    </div>
+    <div class="navbar-right" />
   </div>
 </template>
 
@@ -74,6 +50,36 @@ function handleCommand(command: string) {
   align-items: center;
   gap: 10px;
 }
+.navbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.navbar-logo:hover {
+  opacity: 0.75;
+}
+.navbar-logo-icon {
+  width: 24px;
+  height: 24px;
+  background: var(--color-primary-gradient);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.navbar-logo-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
 .hamburger {
   font-size: 20px;
   cursor: pointer;
@@ -90,7 +96,7 @@ function handleCommand(command: string) {
 }
 .navbar-breadcrumb {
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.35);
+  color: var(--color-text-secondary);
 }
 .navbar-right {
   display: flex;
@@ -99,40 +105,7 @@ function handleCommand(command: string) {
 }
 .navbar-icon {
   font-size: 16px;
-  color: rgba(0, 0, 0, 0.35);
+  color: var(--color-text-secondary);
   cursor: default;
-}
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  font-size: 11px;
-  color: var(--color-text-primary);
-  font-weight: 500;
-}
-.user-avatar {
-  width: 26px;
-  height: 26px;
-  background: var(--color-avatar-gradient);
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
-  overflow: hidden;
-}
-.user-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.user-name {
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 </style>

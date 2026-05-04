@@ -65,13 +65,6 @@ namespace ThirdNet.AdminService
             // 配置 ThirdNet MVC（含框架 Auth、JsonLowercasePolicy）
             services.AddThirdNetMvcWithPostgresql(Configuration);
 
-            // 覆盖 JSON 命名策略为 snake_case（管理后台专用）
-            services.AddControllers().AddJsonOptions(options =>
-            {
-                options.JsonSerializerOptions.PropertyNamingPolicy =
-                    new Admin.Common.Extensions.SnakeCaseNamingPolicy();
-            });
-
             // 注册账号验证器
             services.AddScoped<IAccountValidator, Auth.AdminAccountValidator>();
 
@@ -109,9 +102,6 @@ namespace ThirdNet.AdminService
         {
             // 初始化框架数据库和管理后台数据库
             app.InitializeDatabases();
-
-            // 配置对象映射
-            Map.MapHelper.ConfigMapper();
 
             // 启用压缩
             app.UseResponseCompression();

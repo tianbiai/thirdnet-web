@@ -4,27 +4,17 @@
  * Enum → Types → IOperLogApi → RealOperLogApi → MockOperLogApi → createOperLogApi → export
  */
 import { request } from '@/api/request'
-import type { PaginatedResponse } from '@/api/types/common'
+import type { PaginationParams, PaginatedResponse } from '@/api/types/common'
 import { MOCK_ENABLED } from '@/config'
 import { mockOperLogList } from '@/mock/data/manager/oper-log'
 
-// ─── Enum ────────────────────────────────────────────────────────────
-
-/** OperLog-specific operation codes */
-export enum OperLogResultEnum {
-  Deleted = 0,
-  Cleaned = 0,
-}
-
 // ─── Types ───────────────────────────────────────────────────────────
 
-export interface OperLogQueryParams {
+export interface OperLogQueryParams extends PaginationParams {
   title?: string
   business_type?: number
   user_name?: string
   status?: number
-  page_index: number
-  page_size: number
 }
 
 export interface OperLogItem {
@@ -34,6 +24,8 @@ export interface OperLogItem {
   method: string
   request_url: string
   request_method: string
+  request_param: string
+  response_result: string
   user_name: string
   oper_ip: string
   oper_time: string

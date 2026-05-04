@@ -8,15 +8,6 @@ import type { PaginationParams, PaginatedResponse } from '@/api/types/common'
 import { MOCK_ENABLED } from '@/config'
 import { mockDictTypeList, mockDictDataList } from '@/mock/data/manager/dict'
 
-// ─── Enum ────────────────────────────────────────────────────────────
-
-/** Dict-specific operation codes */
-export enum DictResultEnum {
-  Created = 0,
-  Updated = 0,
-  Deleted = 0,
-}
-
 // ─── Types ───────────────────────────────────────────────────────────
 
 export interface DictTypeQueryParams extends PaginationParams {

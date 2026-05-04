@@ -13,7 +13,11 @@ export function useDict(dictType: string) {
     finally { loading.value = false }
   }
 
+  function formatLabel(value: number | string) {
+    return data.value.find((d) => d.dict_value === String(value))?.dict_label || String(value)
+  }
+
   load()
 
-  return { data, loading, refresh: () => { dictStore.removeDict(dictType); load() } }
+  return { data, loading, formatLabel, refresh: () => { dictStore.removeDict(dictType); load() } }
 }

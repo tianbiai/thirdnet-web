@@ -34,13 +34,11 @@ function buildRoute(menu: CurrentUserResponse['menus'][number]): RouteRecordRaw 
 }
 
 export function wrapWithLayout(routes: RouteRecordRaw[]): RouteRecordRaw[] {
+  const firstPath = routes.length > 0 ? `/${routes[0].path}` : '/404'
   return [
     {
-      path: '/', component: AdminLayout, redirect: '/dashboard',
-      children: [
-        { path: 'dashboard', name: 'Dashboard', component: () => import('@/views/dashboard/index.vue'), meta: { title: '首页', icon: 'HomeFilled', affix: true } },
-        ...routes,
-      ],
+      path: '/', component: AdminLayout, redirect: firstPath,
+      children: routes,
     },
     { path: '/:pathMatch(.*)*', redirect: '/404' },
   ]

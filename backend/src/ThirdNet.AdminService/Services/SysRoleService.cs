@@ -269,12 +269,11 @@ namespace ThirdNet.AdminService.Services
         /// <summary>
         /// 获取所有启用的角色下拉选项（id + role_name + role_key）
         /// </summary>
-        public async Task<List<object>> GetOptionSelect()
+        public async Task<object> GetOptionSelect()
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
 
-            // 查询所有启用的角色
-            var roles = await db.SysRoles
+            return await db.SysRoles
                 .AsNoTracking()
                 .Where(r => r.status == 0)
                 .OrderBy(r => r.role_sort)
@@ -285,8 +284,6 @@ namespace ThirdNet.AdminService.Services
                     r.role_key
                 })
                 .ToListAsync();
-
-            return roles.Cast<object>().ToList();
         }
 
         /// <summary>
@@ -333,10 +330,7 @@ namespace ThirdNet.AdminService.Services
                 .Distinct()
                 .ToListAsync();
 
-            foreach (var userId in userIds)
-            {
-                await _cacheRefresh.RefreshUserPermissions(userId);
-            }
+            await Task.WhenAll(userIds.Select(userId => _cacheRefresh.RefreshUserPermissions(userId)));
         }
     }
 }

@@ -91,7 +91,7 @@ namespace ThirdNet.AdminService.Services
         /// <param name="dto">字典类型创建信息</param>
         /// <param name="createdBy">创建人ID</param>
         /// <returns>新增的字典类型ID</returns>
-        public async Task<long> Add(DictTypeCreateDto dto, long createdBy)
+        public async Task<object> Add(DictTypeCreateDto dto, long createdBy)
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
 
@@ -114,7 +114,7 @@ namespace ThirdNet.AdminService.Services
 
             db.SysDictTypes.Add(entity);
             await db.SaveChangesAsync();
-            return entity.id;
+            return new { entity.id };
         }
 
         /// <summary>

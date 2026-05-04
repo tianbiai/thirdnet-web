@@ -8,16 +8,6 @@ import type { PaginationParams, PaginatedResponse } from '@/api/types/common'
 import { MOCK_ENABLED } from '@/config'
 import { mockUserList } from '@/mock/data/manager/user'
 
-// ─── Enum ────────────────────────────────────────────────────────────
-
-/** User-specific operation codes */
-export enum UserResultEnum {
-  Created = 0,
-  Updated = 0,
-  Deleted = 0,
-  PasswordReset = 0,
-}
-
 // ─── Types ───────────────────────────────────────────────────────────
 
 export interface UserQueryParams extends PaginationParams {
@@ -71,7 +61,7 @@ export interface IUserApi {
   create(params: UserCreateParams): Promise<void>
   update(params: UserUpdateParams): Promise<void>
   remove(id: number): Promise<void>
-  resetPassword(user_id: number, password: string): Promise<void>
+  resetPassword(user_id: number, new_password: string): Promise<void>
   assignRoles(id: number, role_ids: number[]): Promise<void>
 }
 
@@ -116,11 +106,11 @@ class RealUserApi implements IUserApi {
     })
   }
 
-  async resetPassword(user_id: number, password: string): Promise<void> {
+  async resetPassword(user_id: number, new_password: string): Promise<void> {
     await request<void>({
       url: '/api/manager/user/reset-password',
       method: 'POST',
-      data: { user_id, password },
+      data: { user_id, new_password },
     })
   }
 
@@ -174,7 +164,7 @@ class MockUserApi implements IUserApi {
     // no-op in mock
   }
 
-  async resetPassword(_user_id: number, _password: string): Promise<void> {
+  async resetPassword(_user_id: number, _new_password: string): Promise<void> {
     // no-op in mock
   }
 

@@ -174,6 +174,14 @@ namespace ThirdNet.AdminService.Services
         /// </summary>
         public async Task<List<object>> GetTree(long? excludeId)
         {
+            // 优先从缓存获取
+            var cachedTree = await _cacheReader.GetDeptTree();
+            if (cachedTree != null && cachedTree.Any() && !excludeId.HasValue)
+            {
+                return ConvertToTreeNodes(cachedTree);
+            }
+
+            // 缓存未命中或需要排除节点，从数据库构建
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             // 查询所有部门
@@ -193,9 +201,7 @@ namespace ThirdNet.AdminService.Services
             // 过滤掉需要排除的节点
             var filteredDepts = allDepts.Where(d => !excludeIds.Contains(d.id)).ToList();
 
-            // 构建树形结构
-            var tree = BuildTree(filteredDepts);
-            return ConvertToTreeNodes(tree);
+            return ConvertToTreeNodes(filteredDepts);
         }
 
         /// <summary>
@@ -211,40 +217,38 @@ namespace ThirdNet.AdminService.Services
             }
         }
 
-        /// <summary>
-        /// 构建部门树形结构
-        /// </summary>
-        private List<SysDept> BuildTree(List<SysDept> flatList)
-        {
-            var lookup = flatList.ToLookup(d => d.parent_id);
-            var roots = flatList.Where(d => d.parent_id == 0).OrderBy(d => d.order_num).ToList();
-            foreach (var root in roots)
-            {
-                AttachChildren(root, lookup);
-            }
-            return roots;
-        }
-
-        /// <summary>
-        /// 递归附加子部门
-        /// </summary>
-        private void AttachChildren(SysDept parent, ILookup<long, SysDept> lookup)
-        {
-            var children = lookup[parent.id].OrderBy(d => d.order_num).ToList();
-            // 递归处理子部门
-            foreach (var child in children)
-            {
-                AttachChildren(child, lookup);
-            }
-        }
-
-        /// <summary>
-        /// 将部门列表转换为前端需要的树形匿名对象
-        /// </summary>
-        private List<object> ConvertToTreeNodes(List<SysDept> depts)
+        private List<object> ConvertToTreeNodes(List<ThirdNet.Admin.Cache.View.DeptView> depts)
         {
             var result = new List<object>();
             foreach (var dept in depts)
+            {
+                result.Add(new
+                {
+                    dept.id,
+                    dept.parent_id,
+                    dept.dept_name,
+                    dept.order_num,
+                    dept.leader,
+                    dept.status,
+                    children = dept.children != null ? ConvertToTreeNodes(dept.children) : new List<object>()
+                });
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// 将部门平铺列表转换为前端需要的树形匿名对象（O(N)）
+        /// </summary>
+        private List<object> ConvertToTreeNodes(List<SysDept> flatList)
+        {
+            var lookup = flatList.ToLookup(d => d.parent_id);
+            return BuildDeptTree(0, lookup);
+        }
+
+        private List<object> BuildDeptTree(long parentId, ILookup<long, SysDept> lookup)
+        {
+            var result = new List<object>();
+            foreach (var dept in lookup[parentId].OrderBy(d => d.order_num))
             {
                 result.Add(new
                 {
@@ -257,33 +261,7 @@ namespace ThirdNet.AdminService.Services
                     dept.email,
                     dept.status,
                     dept.remark,
-                    children = GetChildren(dept.id, depts)
-                });
-            }
-            return result;
-        }
-
-        /// <summary>
-        /// 获取指定部门的子部门
-        /// </summary>
-        private List<object> GetChildren(long parentId, List<SysDept> allDepts)
-        {
-            var children = allDepts.Where(d => d.parent_id == parentId).OrderBy(d => d.order_num).ToList();
-            var result = new List<object>();
-            foreach (var child in children)
-            {
-                result.Add(new
-                {
-                    child.id,
-                    child.parent_id,
-                    child.dept_name,
-                    child.order_num,
-                    child.leader,
-                    child.phone,
-                    child.email,
-                    child.status,
-                    child.remark,
-                    children = GetChildren(child.id, allDepts)
+                    children = BuildDeptTree(dept.id, lookup)
                 });
             }
             return result;

@@ -11,10 +11,8 @@ export interface TagView {
 }
 
 export const useTagsViewStore = defineStore('tagsView', () => {
-  const visitedViews = ref<TagView[]>([
-    { path: '/dashboard', name: 'Dashboard', title: '首页', icon: 'HomeFilled', affix: true },
-  ])
-  const activePath = ref('/dashboard')
+  const visitedViews = ref<TagView[]>([])
+  const activePath = ref('')
 
   function addView(route: RouteLocationNormalizedGeneric) {
     if (route.path === '/login' || route.path === '/404' || route.path.startsWith('/redirect/')) return
@@ -36,7 +34,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
     visitedViews.value.splice(idx, 1)
     if (activePath.value === path) {
       const next = visitedViews.value[idx] || visitedViews.value[idx - 1]
-      activePath.value = next?.path || '/dashboard'
+      activePath.value = next?.path || '/'
     }
     return activePath.value
   }
@@ -48,7 +46,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
 
   function removeAll() {
     visitedViews.value = visitedViews.value.filter((v) => v.affix)
-    activePath.value = '/dashboard'
+    activePath.value = '/'
   }
 
   return { visitedViews, activePath, addView, removeView, removeOthers, removeAll }

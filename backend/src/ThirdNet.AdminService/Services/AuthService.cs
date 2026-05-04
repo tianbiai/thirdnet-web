@@ -39,13 +39,23 @@ namespace ThirdNet.AdminService.Services
         /// <summary>
         /// 用户登录：验证账号密码，创建 Access 和 Refresh Token
         /// </summary>
-        public async Task<object> Login(string userName, string password)
+        public async Task<object> Login(string userName, string password, string loginIp)
         {
             var scopes = new[] { "offline_access" };
             var customClaims = await _accountValidator.Validate(userName, password, scopes);
 
             var accessToken = await _jwtTokenManager.CreateAccessToken(userName, "admin", customClaims);
             var refreshToken = await _jwtTokenManager.CreateRefreshToken(userName, "admin", customClaims);
+
+            // 更新最后登录IP和时间
+            await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+            var user = await dbContext.SysUsers.FirstOrDefaultAsync(u => u.user_name == userName);
+            if (user != null)
+            {
+                user.login_ip = loginIp;
+                user.login_date = DateTime.Now;
+                await dbContext.SaveChangesAsync();
+            }
 
             return new
             {
@@ -71,15 +81,11 @@ namespace ThirdNet.AdminService.Services
                 .Select(ur => ur.role_id)
                 .ToListAsync();
 
-            var roles = new List<string>();
-            foreach (var roleId in roleIds)
-            {
-                var role = await _cacheReader.GetRoleInfo(roleId);
-                if (role != null && role.status == 0)
-                {
-                    roles.Add(role.role_key);
-                }
-            }
+            var roleDic = await _cacheReader.GetRoleDic();
+            var roles = roleIds
+                .Where(id => roleDic.TryGetValue(id, out var r) && r.status == 0)
+                .Select(id => roleDic[id].role_key)
+                .ToList();
 
             var permissions = await _cacheReader.GetUserPermissions(userId);
             var menus = await _cacheReader.GetMenuTree();

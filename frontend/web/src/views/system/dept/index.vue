@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { deptApi, type DeptItem, type DeptCreateParams } from '@/api/modules/manager/dept'
 import { StatusEnum } from '@/api/types/enums'
 import { useDict } from '@/composables/useDict'
+import { useActionLoading } from '@/composables/useActionLoading'
 import HelpBubble from '@/components/HelpBubble.vue'
 
-const { data: statusOptions } = useDict('sys_normal_disable')
+const { data: statusOptions, formatLabel: formatStatus } = useDict('sys_normal_disable')
+const { isLoading, isAnyLoading, withLoading } = useActionLoading()
 
 const loading = ref(false)
 const tableData = ref<DeptItem[]>([])
@@ -33,15 +34,6 @@ async function loadDeptTree() {
   deptTree.value = await deptApi.getTree()
 }
 
-function toggleExpand() {
-  expandAll.value = !expandAll.value
-  const table = document.querySelector('.el-table') as any
-  if (table) {
-    const rows = table.querySelectorAll('.el-table__row')
-    // use store to handle expand
-  }
-}
-
 function handleAdd(parentId = 0) {
   dialogTitle.value = '新增部门'
   formData.value = { parent_id: parentId, dept_name: '', order_num: 0, leader: '', phone: '', email: '', status: StatusEnum.Normal, remark: '' }
@@ -49,10 +41,12 @@ function handleAdd(parentId = 0) {
 }
 
 async function handleEdit(row: DeptItem) {
-  dialogTitle.value = '编辑部门'
-  const detail = await deptApi.getById(row.id)
-  formData.value = { id: detail.id, parent_id: detail.parent_id, dept_name: detail.dept_name, order_num: detail.order_num, leader: detail.leader, phone: detail.phone, email: detail.email, status: detail.status, remark: detail.remark }
-  dialogVisible.value = true
+  await withLoading(`edit-${row.id}`, async () => {
+    dialogTitle.value = '编辑部门'
+    const detail = await deptApi.getById(row.id)
+    formData.value = { id: detail.id, parent_id: detail.parent_id, dept_name: detail.dept_name, order_num: detail.order_num, leader: detail.leader, phone: detail.phone, email: detail.email, status: detail.status, remark: detail.remark }
+    dialogVisible.value = true
+  })
 }
 
 async function handleSubmit() {
@@ -74,14 +68,12 @@ async function handleSubmit() {
 
 async function handleDelete(row: DeptItem) {
   await ElMessageBox.confirm(`确认删除部门「${row.dept_name}」？`, '提示', { type: 'warning' })
-  await deptApi.remove(row.id)
-  ElMessage.success('删除成功')
-  loadTable()
-  loadDeptTree()
-}
-
-function formatStatus(status: number) {
-  return statusOptions.value.find((d) => d.dict_value === String(status))?.dict_label || String(status)
+  await withLoading(`delete-${row.id}`, async () => {
+    await deptApi.remove(row.id)
+    ElMessage.success('删除成功')
+    loadTable()
+    loadDeptTree()
+  })
 }
 
 onMounted(() => {
@@ -102,22 +94,22 @@ onMounted(() => {
     </div>
 
     <el-table v-loading="loading" :data="tableData" border row-key="id" :tree-props="{ children: 'children' }" :default-expand-all="expandAll">
-      <el-table-column prop="dept_name" label="部门名称" width="200" />
+      <el-table-column prop="dept_name" label="部门名称" min-width="200" />
       <el-table-column prop="order_num" label="排序" width="80" align="center" />
-      <el-table-column prop="leader" label="负责人" width="120" />
-      <el-table-column prop="phone" label="联系电话" width="130" />
+      <el-table-column prop="leader" label="负责人" min-width="120" />
+      <el-table-column prop="phone" label="联系电话" min-width="130" />
       <el-table-column prop="email" label="邮箱" min-width="180" />
       <el-table-column label="状态" width="80" align="center">
         <template #default="{ row }">
           <el-tag :type="row.status === StatusEnum.Normal ? 'success' : 'danger'" size="small">{{ formatStatus(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="created_time" label="创建时间" width="170" />
+      <el-table-column prop="created_time" label="创建时间" min-width="170" />
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" size="small" @click="handleAdd(row.id)">新增</el-button>
-          <el-button link type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-          <el-button link type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+          <el-button link type="primary" size="small" :disabled="isAnyLoading()" @click="handleAdd(row.id)">新增</el-button>
+          <el-button link type="primary" size="small" :loading="isLoading(`edit-${row.id}`)" :disabled="isAnyLoading()" @click="handleEdit(row)">编辑</el-button>
+          <el-button link type="danger" size="small" :loading="isLoading(`delete-${row.id}`)" :disabled="isAnyLoading()" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -159,9 +151,3 @@ onMounted(() => {
   </div>
 </template>
 
-<style scoped>
-.page-container { background: #fff; border-radius: 8px; padding: 16px; }
-.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.page-title { font-size: 18px; font-weight: 600; color: #1d1d1f; }
-.toolbar { margin-bottom: 12px; }
-</style>

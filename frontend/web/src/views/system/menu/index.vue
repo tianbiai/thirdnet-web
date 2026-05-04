@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { menuApi, type MenuItem, type MenuCreateParams } from '@/api/modules/manager/menu'
 import { MenuTypeEnum, StatusEnum } from '@/api/types/enums'
 import { useDict } from '@/composables/useDict'
+import { useActionLoading } from '@/composables/useActionLoading'
 import HelpBubble from '@/components/HelpBubble.vue'
 
-const { data: menuTypeOptions } = useDict('sys_menu_type')
-const { data: statusOptions } = useDict('sys_normal_disable')
+const { data: statusOptions, formatLabel: formatStatus } = useDict('sys_normal_disable')
+const { isLoading, isAnyLoading, withLoading } = useActionLoading()
 
 const loading = ref(false)
 const tableData = ref<MenuItem[]>([])
@@ -76,18 +76,12 @@ async function handleSubmit() {
 
 async function handleDelete(row: MenuItem) {
   await ElMessageBox.confirm(`确认删除菜单「${row.menu_name}」？`, '提示', { type: 'warning' })
-  await menuApi.remove(row.id)
-  ElMessage.success('删除成功')
-  loadTable()
-  loadMenuTree()
-}
-
-function formatMenuType(type: number) {
-  return menuTypeOptions.value.find((d) => d.dict_value === String.fromCharCode(type))?.dict_label || String(type)
-}
-
-function formatStatus(status: number) {
-  return statusOptions.value.find((d) => d.dict_value === String(status))?.dict_label || String(status)
+  await withLoading(`delete-${row.id}`, async () => {
+    await menuApi.remove(row.id)
+    ElMessage.success('删除成功')
+    loadTable()
+    loadMenuTree()
+  })
 }
 
 onMounted(() => {
@@ -114,8 +108,8 @@ onMounted(() => {
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleQuery">搜索</el-button>
-          <el-button @click="resetQuery">重置</el-button>
+          <el-button type="primary" :disabled="loading" @click="handleQuery">搜索</el-button>
+          <el-button :disabled="loading" @click="resetQuery">重置</el-button>
         </el-form-item>
       </el-form>
     </div>
@@ -125,7 +119,7 @@ onMounted(() => {
     </div>
 
     <el-table v-loading="loading" :data="tableData" border row-key="id" :tree-props="{ children: 'children' }" default-expand-all>
-      <el-table-column prop="menu_name" label="菜单名称" width="200" />
+      <el-table-column prop="menu_name" label="菜单名称" min-width="200" />
       <el-table-column label="图标" width="60" align="center">
         <template #default="{ row }">
           <el-icon v-if="row.icon"><component :is="row.icon" /></el-icon>
@@ -139,8 +133,8 @@ onMounted(() => {
         </template>
       </el-table-column>
       <el-table-column prop="order_num" label="排序" width="80" align="center" />
-      <el-table-column prop="permission" label="权限标识" width="180" />
-      <el-table-column prop="path" label="路由路径" width="160" />
+      <el-table-column prop="permission" label="权限标识" min-width="180" />
+      <el-table-column prop="path" label="路由路径" min-width="160" />
       <el-table-column prop="component" label="组件路径" min-width="180" />
       <el-table-column label="状态" width="80" align="center">
         <template #default="{ row }">
@@ -149,9 +143,9 @@ onMounted(() => {
       </el-table-column>
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
-          <el-button v-if="row.menu_type !== MenuTypeEnum.Button" link type="primary" size="small" @click="handleAdd(row.id)">新增</el-button>
-          <el-button link type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-          <el-button link type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+          <el-button v-if="row.menu_type !== MenuTypeEnum.Button" link type="primary" size="small" :disabled="isAnyLoading()" @click="handleAdd(row.id)">新增</el-button>
+          <el-button link type="primary" size="small" :disabled="isAnyLoading()" @click="handleEdit(row)">编辑</el-button>
+          <el-button link type="danger" size="small" :loading="isLoading(`delete-${row.id}`)" :disabled="isAnyLoading()" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -203,10 +197,3 @@ onMounted(() => {
   </div>
 </template>
 
-<style scoped>
-.page-container { background: #fff; border-radius: 8px; padding: 16px; }
-.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.page-title { font-size: 18px; font-weight: 600; color: #1d1d1f; }
-.search-bar { margin-bottom: 12px; }
-.toolbar { margin-bottom: 12px; }
-</style>

@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { operLogApi, type OperLogItem } from '@/api/modules/manager/oper-log'
-import { BusinessTypeEnum } from '@/api/types/enums'
 import { usePagination } from '@/composables/usePagination'
 import { useDict } from '@/composables/useDict'
 import HelpBubble from '@/components/HelpBubble.vue'
 
 const { pagination, pageQuery, handleCurrentChange, handleSizeChange, setTotal } = usePagination()
-const { data: operTypeOptions } = useDict('sys_oper_type')
+const { data: operTypeOptions, formatLabel: formatBusinessType } = useDict('sys_oper_type')
 
 const loading = ref(false)
 const tableData = ref<OperLogItem[]>([])
@@ -45,17 +43,6 @@ function handleDetail(row: OperLogItem) {
   detailVisible.value = true
 }
 
-async function handleBatchDelete() {
-  await ElMessageBox.confirm('确认清空所有操作日志？', '提示', { type: 'warning' })
-  await operLogApi.clean()
-  ElMessage.success('清空成功')
-  loadTable()
-}
-
-function formatBusinessType(type: number) {
-  return operTypeOptions.value.find((d) => d.dict_value === String(type))?.dict_label || String(type)
-}
-
 function formatStatus(status: number) {
   return status === 0 ? '成功' : '失败'
 }
@@ -67,7 +54,7 @@ onMounted(() => loadTable())
   <div class="page-container">
     <div class="page-header">
       <h2 class="page-title">操作日志</h2>
-      <HelpBubble content="操作日志页面，记录系统所有操作的审计日志，支持查询和清空。" />
+      <HelpBubble content="操作日志页面，记录系统所有操作的审计日志，支持查询。" />
     </div>
 
     <div class="search-bar">
@@ -90,31 +77,27 @@ onMounted(() => loadTable())
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleQuery">搜索</el-button>
-          <el-button @click="resetQuery">重置</el-button>
+          <el-button type="primary" :disabled="loading" @click="handleQuery">搜索</el-button>
+          <el-button :disabled="loading" @click="resetQuery">重置</el-button>
         </el-form-item>
       </el-form>
     </div>
 
-    <div class="toolbar">
-      <el-button type="danger" @click="handleBatchDelete">清空</el-button>
-    </div>
-
     <el-table v-loading="loading" :data="tableData" border stripe>
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="title" label="操作模块" width="140" />
+      <el-table-column prop="title" label="操作模块" min-width="140" />
       <el-table-column label="操作类型" width="100">
         <template #default="{ row }">{{ formatBusinessType(row.business_type) }}</template>
       </el-table-column>
       <el-table-column prop="request_method" label="请求方式" width="90" />
-      <el-table-column prop="user_name" label="操作人" width="100" />
-      <el-table-column prop="oper_ip" label="操作IP" width="130" />
+      <el-table-column prop="user_name" label="操作人" min-width="100" />
+      <el-table-column prop="oper_ip" label="操作IP" min-width="130" />
       <el-table-column label="状态" width="80">
         <template #default="{ row }">
           <el-tag :type="row.status === 0 ? 'success' : 'danger'" size="small">{{ formatStatus(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="oper_time" label="操作时间" width="170" />
+      <el-table-column prop="oper_time" label="操作时间" min-width="170" />
       <el-table-column prop="cost_time" label="耗时(ms)" width="90" />
       <el-table-column label="操作" width="80" fixed="right">
         <template #default="{ row }">
@@ -152,12 +135,6 @@ onMounted(() => loadTable())
 </template>
 
 <style scoped>
-.page-container { background: #fff; border-radius: 8px; padding: 16px; }
-.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.page-title { font-size: 18px; font-weight: 600; color: #1d1d1f; }
-.search-bar { margin-bottom: 12px; }
-.toolbar { margin-bottom: 12px; }
-.pagination-bar { display: flex; justify-content: flex-end; margin-top: 12px; }
 .json-pre { max-height: 200px; overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-all; margin: 0; }
-.error-msg { color: #f56c6c; font-size: 13px; }
+.error-msg { color: var(--color-danger); font-size: 13px; }
 </style>

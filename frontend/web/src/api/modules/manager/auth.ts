@@ -7,16 +7,6 @@ import { request } from '@/api/request'
 import { MOCK_ENABLED } from '@/config'
 import { mockCurrentUser } from '@/mock/data/manager/auth'
 
-// ─── Enum ────────────────────────────────────────────────────────────
-
-/** Auth-specific result codes (if needed downstream) */
-export enum AuthResultEnum {
-  Success = 0,
-  InvalidCredentials = 1,
-  AccountLocked = 2,
-  TokenExpired = 3,
-}
-
 // ─── Types ───────────────────────────────────────────────────────────
 
 export interface LoginParams {
@@ -33,7 +23,7 @@ export interface MenuViewItem {
   id: number
   parent_id: number
   menu_name: string
-  menu_type: number
+  menu_type: string
   path: string
   component: string
   permission: string
@@ -56,11 +46,17 @@ export interface CurrentUserResponse {
 
 // ─── Interface ───────────────────────────────────────────────────────
 
+export interface ChangePasswordParams {
+  old_password: string
+  new_password: string
+}
+
 export interface IAuthApi {
   login(params: LoginParams): Promise<TokenResponse>
   refreshToken(refresh_token: string): Promise<TokenResponse>
   getCurrentUser(): Promise<CurrentUserResponse>
   logout(): Promise<void>
+  changePassword(params: ChangePasswordParams): Promise<void>
 }
 
 // ─── Real (HTTP) ─────────────────────────────────────────────────────
@@ -95,6 +91,14 @@ class RealAuthApi implements IAuthApi {
       method: 'POST',
     })
   }
+
+  async changePassword(params: ChangePasswordParams): Promise<void> {
+    await request<void>({
+      url: '/api/manager/user/password',
+      method: 'POST',
+      data: params,
+    })
+  }
 }
 
 // ─── Mock ────────────────────────────────────────────────────────────
@@ -119,6 +123,10 @@ class MockAuthApi implements IAuthApi {
   }
 
   async logout(): Promise<void> {
+    // no-op in mock
+  }
+
+  async changePassword(_params: ChangePasswordParams): Promise<void> {
     // no-op in mock
   }
 }

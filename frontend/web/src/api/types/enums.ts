@@ -1,11 +1,11 @@
 /** 菜单类型枚举 */
 export enum MenuTypeEnum {
   /** 目录 */
-  Directory = 77,
+  Directory = 'M',
   /** 菜单 */
-  Menu = 67,
+  Menu = 'C',
   /** 按钮 */
-  Button = 70,
+  Button = 'F',
 }
 
 /** 状态枚举 */

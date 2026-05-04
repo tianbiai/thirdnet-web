@@ -39,10 +39,10 @@ function handleContext(e: MouseEvent, path: string) {
 <style scoped>
 .tags-view {
   height: 34px;
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.65);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  border-bottom: 1px solid var(--color-border);
 }
 .tags-view-inner {
   display: flex;
@@ -58,8 +58,8 @@ function handleContext(e: MouseEvent, path: string) {
   height: 26px;
   padding: 0 12px;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.55);
-  background: rgba(0, 0, 0, 0.04);
+  color: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.06);
   border-radius: var(--radius-sm);
   cursor: pointer;
   white-space: nowrap;

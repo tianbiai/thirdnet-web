@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { dictApi, type DictTypeItem, type DictTypeCreateParams, type DictDataItem, type DictDataCreateParams } from '@/api/modules/manager/dict'
 import { StatusEnum } from '@/api/types/enums'
 import { usePagination } from '@/composables/usePagination'
 import { useDict } from '@/composables/useDict'
+import { useActionLoading } from '@/composables/useActionLoading'
 import HelpBubble from '@/components/HelpBubble.vue'
 
 const { pagination, pageQuery, handleCurrentChange, handleSizeChange, setTotal } = usePagination()
-const { data: statusOptions } = useDict('sys_normal_disable')
+const { data: statusOptions, formatLabel: formatStatus } = useDict('sys_normal_disable')
+const { isLoading, isAnyLoading, withLoading } = useActionLoading()
 
 const loading = ref(false)
 const tableData = ref<DictTypeItem[]>([])
@@ -63,10 +64,12 @@ function handleAddType() {
 }
 
 async function handleEditType(row: DictTypeItem) {
-  typeDialogTitle.value = '编辑字典类型'
-  const detail = await dictApi.getTypeById(row.id)
-  typeFormData.value = { id: detail.id, dict_name: detail.dict_name, dict_type: detail.dict_type, status: detail.status, remark: detail.remark }
-  typeDialogVisible.value = true
+  await withLoading(`editType-${row.id}`, async () => {
+    typeDialogTitle.value = '编辑字典类型'
+    const detail = await dictApi.getTypeById(row.id)
+    typeFormData.value = { id: detail.id, dict_name: detail.dict_name, dict_type: detail.dict_type, status: detail.status, remark: detail.remark }
+    typeDialogVisible.value = true
+  })
 }
 
 async function handleSubmitType() {
@@ -87,9 +90,11 @@ async function handleSubmitType() {
 
 async function handleDeleteType(row: DictTypeItem) {
   await ElMessageBox.confirm(`确认删除字典类型「${row.dict_name}」？`, '提示', { type: 'warning' })
-  await dictApi.removeType(row.id)
-  ElMessage.success('删除成功')
-  loadTable()
+  await withLoading(`deleteType-${row.id}`, async () => {
+    await dictApi.removeType(row.id)
+    ElMessage.success('删除成功')
+    loadTable()
+  })
 }
 
 async function handleViewData(row: DictTypeItem) {
@@ -116,6 +121,12 @@ function handleAddData() {
   dataEditVisible.value = true
 }
 
+function handleEditData(row: DictDataItem) {
+  dataDialogTitle.value = '编辑字典数据'
+  dataFormData.value = { ...row }
+  dataEditVisible.value = true
+}
+
 async function handleSubmitData() {
   dataFormLoading.value = true
   try {
@@ -134,13 +145,11 @@ async function handleSubmitData() {
 
 async function handleDeleteData(row: DictDataItem) {
   await ElMessageBox.confirm(`确认删除字典数据「${row.dict_label}」？`, '提示', { type: 'warning' })
-  await dictApi.removeData(row.id)
-  ElMessage.success('删除成功')
-  loadData()
-}
-
-function formatStatus(status: number) {
-  return statusOptions.value.find((d) => d.dict_value === String(status))?.dict_label || String(status)
+  await withLoading(`deleteData-${row.id}`, async () => {
+    await dictApi.removeData(row.id)
+    ElMessage.success('删除成功')
+    loadData()
+  })
 }
 
 onMounted(() => loadTable())
@@ -167,8 +176,8 @@ onMounted(() => loadTable())
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleQuery">搜索</el-button>
-          <el-button @click="resetQuery">重置</el-button>
+          <el-button type="primary" :disabled="loading" @click="handleQuery">搜索</el-button>
+          <el-button :disabled="loading" @click="resetQuery">重置</el-button>
         </el-form-item>
       </el-form>
     </div>
@@ -179,20 +188,20 @@ onMounted(() => loadTable())
 
     <el-table v-loading="loading" :data="tableData" border stripe>
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="dict_name" label="字典名称" width="180" />
-      <el-table-column prop="dict_type" label="字典类型" width="180" />
+      <el-table-column prop="dict_name" label="字典名称" min-width="180" />
+      <el-table-column prop="dict_type" label="字典类型" min-width="180" />
       <el-table-column label="状态" width="80">
         <template #default="{ row }">
           <el-tag :type="row.status === StatusEnum.Normal ? 'success' : 'danger'" size="small">{{ formatStatus(row.status) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="remark" label="备注" min-width="160" />
-      <el-table-column prop="created_time" label="创建时间" width="170" />
+      <el-table-column prop="created_time" label="创建时间" min-width="170" />
       <el-table-column label="操作" width="240" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" size="small" @click="handleViewData(row)">字典数据</el-button>
-          <el-button link type="primary" size="small" @click="handleEditType(row)">编辑</el-button>
-          <el-button link type="danger" size="small" @click="handleDeleteType(row)">删除</el-button>
+          <el-button link type="primary" size="small" :disabled="isAnyLoading()" @click="handleViewData(row)">字典数据</el-button>
+          <el-button link type="primary" size="small" :loading="isLoading(`editType-${row.id}`)" :disabled="isAnyLoading()" @click="handleEditType(row)">编辑</el-button>
+          <el-button link type="danger" size="small" :loading="isLoading(`deleteType-${row.id}`)" :disabled="isAnyLoading()" @click="handleDeleteType(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -232,8 +241,8 @@ onMounted(() => loadTable())
       </div>
       <el-table v-loading="dataLoading" :data="dataTableData" border stripe>
         <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="dict_label" label="字典标签" width="140" />
-        <el-table-column prop="dict_value" label="字典值" width="140" />
+        <el-table-column prop="dict_label" label="字典标签" min-width="140" />
+        <el-table-column prop="dict_value" label="字典值" min-width="140" />
         <el-table-column prop="dict_sort" label="排序" width="80" />
         <el-table-column label="状态" width="80">
           <template #default="{ row }">
@@ -242,8 +251,8 @@ onMounted(() => loadTable())
         </el-table-column>
         <el-table-column label="操作" width="140">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="dataDialogTitle = '编辑字典数据'; dataFormData = { ...row }; dataEditVisible = true">编辑</el-button>
-            <el-button link type="danger" size="small" @click="handleDeleteData(row)">删除</el-button>
+            <el-button link type="primary" size="small" :disabled="isAnyLoading()" @click="handleEditData(row)">编辑</el-button>
+            <el-button link type="danger" size="small" :loading="isLoading(`deleteData-${row.id}`)" :disabled="isAnyLoading()" @click="handleDeleteData(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -281,11 +290,3 @@ onMounted(() => loadTable())
   </div>
 </template>
 
-<style scoped>
-.page-container { background: #fff; border-radius: 8px; padding: 16px; }
-.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.page-title { font-size: 18px; font-weight: 600; color: #1d1d1f; }
-.search-bar { margin-bottom: 12px; }
-.toolbar { margin-bottom: 12px; }
-.pagination-bar { display: flex; justify-content: flex-end; margin-top: 12px; }
-</style>

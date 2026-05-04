@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { roleApi, type RoleItem, type RoleCreateParams } from '@/api/modules/manager/role'
 import { StatusEnum } from '@/api/types/enums'
 import { usePagination } from '@/composables/usePagination'
 import { useDict } from '@/composables/useDict'
-import { usePermission } from '@/composables/usePermission'
+import { useActionLoading } from '@/composables/useActionLoading'
 import HelpBubble from '@/components/HelpBubble.vue'
 
-const { hasPermi } = usePermission()
 const { pagination, pageQuery, handleCurrentChange, handleSizeChange, setTotal } = usePagination()
-const { data: statusOptions } = useDict('sys_normal_disable')
-const { data: dataScopeOptions } = useDict('sys_data_scope')
+const { data: statusOptions, formatLabel: formatStatus } = useDict('sys_normal_disable')
+const { data: dataScopeOptions, formatLabel: formatDataScope } = useDict('sys_data_scope')
+const { isLoading, isAnyLoading, withLoading } = useActionLoading()
 
 const loading = ref(false)
 const tableData = ref<RoleItem[]>([])
@@ -54,10 +53,12 @@ function handleAdd() {
 }
 
 async function handleEdit(row: RoleItem) {
-  dialogTitle.value = '编辑角色'
-  const detail = await roleApi.getById(row.id)
-  formData.value = { id: detail.id, role_name: detail.role_name, role_key: detail.role_key, role_sort: detail.role_sort, data_scope: detail.data_scope, status: detail.status, remark: detail.remark, menu_ids: [] }
-  dialogVisible.value = true
+  await withLoading(`edit-${row.id}`, async () => {
+    dialogTitle.value = '编辑角色'
+    const detail = await roleApi.getById(row.id)
+    formData.value = { id: detail.id, role_name: detail.role_name, role_key: detail.role_key, role_sort: detail.role_sort, data_scope: detail.data_scope, status: detail.status, remark: detail.remark, menu_ids: [] }
+    dialogVisible.value = true
+  })
 }
 
 async function handleSubmit() {
@@ -78,17 +79,11 @@ async function handleSubmit() {
 
 async function handleDelete(row: RoleItem) {
   await ElMessageBox.confirm(`确认删除角色「${row.role_name}」？`, '提示', { type: 'warning' })
-  await roleApi.remove(row.id)
-  ElMessage.success('删除成功')
-  loadTable()
-}
-
-function formatStatus(status: number) {
-  return statusOptions.value.find((d) => d.dict_value === String(status))?.dict_label || String(status)
-}
-
-function formatDataScope(scope: number) {
-  return dataScopeOptions.value.find((d) => d.dict_value === String(scope))?.dict_label || String(scope)
+  await withLoading(`delete-${row.id}`, async () => {
+    await roleApi.remove(row.id)
+    ElMessage.success('删除成功')
+    loadTable()
+  })
 }
 
 onMounted(() => loadTable())
@@ -115,8 +110,8 @@ onMounted(() => loadTable())
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleQuery">搜索</el-button>
-          <el-button @click="resetQuery">重置</el-button>
+          <el-button type="primary" :disabled="loading" @click="handleQuery">搜索</el-button>
+          <el-button :disabled="loading" @click="resetQuery">重置</el-button>
         </el-form-item>
       </el-form>
     </div>
@@ -127,10 +122,10 @@ onMounted(() => loadTable())
 
     <el-table v-loading="loading" :data="tableData" border stripe>
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="role_name" label="角色名称" width="150" />
-      <el-table-column prop="role_key" label="权限字符" width="150" />
+      <el-table-column prop="role_name" label="角色名称" min-width="150" />
+      <el-table-column prop="role_key" label="权限字符" min-width="150" />
       <el-table-column prop="role_sort" label="排序" width="80" />
-      <el-table-column label="数据范围" width="130">
+      <el-table-column label="数据范围" min-width="130">
         <template #default="{ row }">{{ formatDataScope(row.data_scope) }}</template>
       </el-table-column>
       <el-table-column label="状态" width="80">
@@ -138,11 +133,11 @@ onMounted(() => loadTable())
           <el-tag :type="row.status === StatusEnum.Normal ? 'success' : 'danger'" size="small">{{ formatStatus(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="created_time" label="创建时间" width="170" />
+      <el-table-column prop="created_time" label="创建时间" min-width="170" />
       <el-table-column label="操作" width="180" fixed="right">
         <template #default="{ row }">
-          <el-button v-permission="['sys:role:edit']" link type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-          <el-button v-permission="['sys:role:remove']" link type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+          <el-button v-permission="['sys:role:edit']" link type="primary" size="small" :loading="isLoading(`edit-${row.id}`)" :disabled="isAnyLoading()" @click="handleEdit(row)">编辑</el-button>
+          <el-button v-permission="['sys:role:remove']" link type="danger" size="small" :loading="isLoading(`delete-${row.id}`)" :disabled="isAnyLoading()" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -184,11 +179,3 @@ onMounted(() => loadTable())
   </div>
 </template>
 
-<style scoped>
-.page-container { background: #fff; border-radius: 8px; padding: 16px; }
-.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.page-title { font-size: 18px; font-weight: 600; color: #1d1d1f; }
-.search-bar { margin-bottom: 12px; }
-.toolbar { margin-bottom: 12px; }
-.pagination-bar { display: flex; justify-content: flex-end; margin-top: 12px; }
-</style>

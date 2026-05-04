@@ -7,22 +7,13 @@ import { request } from '@/api/request'
 import { MOCK_ENABLED } from '@/config'
 import { mockMenuList } from '@/mock/data/manager/menu'
 
-// ─── Enum ────────────────────────────────────────────────────────────
-
-/** Menu-specific operation codes */
-export enum MenuResultEnum {
-  Created = 0,
-  Updated = 0,
-  Deleted = 0,
-}
-
 // ─── Types ───────────────────────────────────────────────────────────
 
 export interface MenuItem {
   id: number
   parent_id: number
   menu_name: string
-  menu_type: number
+  menu_type: string
   path: string
   component: string
   permission: string
@@ -38,7 +29,7 @@ export interface MenuItem {
 export interface MenuCreateParams {
   parent_id: number
   menu_name: string
-  menu_type: number
+  menu_type: string
   path?: string
   component?: string
   permission?: string
